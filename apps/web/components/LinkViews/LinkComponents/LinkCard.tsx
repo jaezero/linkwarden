@@ -9,10 +9,7 @@ import LinkActions from "@/components/LinkViews/LinkComponents/LinkActions";
 import LinkDate from "@/components/LinkViews/LinkComponents/LinkDate";
 import LinkCollection from "@/components/LinkViews/LinkComponents/LinkCollection";
 import Image from "next/image";
-import {
-  atLeastOneFormatAvailable,
-  formatAvailable,
-} from "@linkwarden/lib/formatStats";
+import { formatAvailable } from "@linkwarden/lib/formatStats";
 import LinkIcon from "./LinkIcon";
 import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
@@ -130,13 +127,6 @@ function LinkCard({
                     <LinkIcon link={link} />
                   </div>
                 )}
-                {show.preserved_formats &&
-                  link.type === "url" &&
-                  atLeastOneFormatAvailable(link) && (
-                    <div className="absolute bottom-0 right-0 m-2 bg-base-200 bg-opacity-60 px-1 rounded-md">
-                      <LinkFormats link={link} />
-                    </div>
-                  )}
               </div>
               <Separator />
             </div>
@@ -145,16 +135,33 @@ function LinkCard({
           <div className="flex flex-col justify-between h-full min-h-11">
             <div className="p-3 flex flex-col gap-2">
               {show.name && (
-                <p className="truncate w-full text-primary text-sm">
+                <p
+                  className={cn(
+                    "truncate w-full text-primary text-sm",
+                    !show.image && "pr-10"
+                  )}
+                >
                   {unescapeString(link.name)}
                 </p>
               )}
 
               {show.link && (
-                <LinkTypeBadge
-                  link={link}
-                  onOpenScriptLink={setScriptWarningUrl}
-                />
+                <div className={cn(!show.image && "pr-10")}>
+                  <LinkTypeBadge
+                    link={link}
+                    onOpenScriptLink={setScriptWarningUrl}
+                  />
+                </div>
+              )}
+
+              {show.preserved_formats && link.type === "url" && (
+                <div
+                  className={cn(
+                    !show.image && (!show.name || !show.link) && "pr-10"
+                  )}
+                >
+                  <LinkFormats link={link} />
+                </div>
               )}
             </div>
 
@@ -188,7 +195,7 @@ function LinkCard({
           setLinkModal={(e) => setLinkModal(e)}
           scriptWarningUrl={scriptWarningUrl}
           setScriptWarningUrl={(url) => setScriptWarningUrl(url)}
-          className="absolute top-3 right-3 group-hover:opacity-100 group-focus-within:opacity-100 opacity-0 duration-100 text-neutral z-20"
+          className="absolute top-3 right-3 bg-base-200/70 rounded-md duration-100 text-neutral z-20"
         />
         {!isPublicRoute && <LinkPin link={link} />}
       </div>

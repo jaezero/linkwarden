@@ -574,5 +574,7 @@
   "continue_with_google": "Continue with Google",
   "privacy": "Privacy",
   "share_usage_analytics": "Share usage analytics",
-  "share_usage_analytics_desc": "Helps us see which features get used, like how many links are added each day. The contents of your links, collections, and tags are never included."
+  "share_usage_analytics_desc": "Helps us see which features get used, like how many links are added each day. The contents of your links, collections, and tags are never included.",
+  "generating_copies": "Generating…",
+  "modified_source_code": "Source code (modified version)"
 }

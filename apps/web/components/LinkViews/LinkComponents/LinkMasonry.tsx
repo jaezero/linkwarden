@@ -9,10 +9,7 @@ import LinkActions from "@/components/LinkViews/LinkComponents/LinkActions";
 import LinkDate from "@/components/LinkViews/LinkComponents/LinkDate";
 import LinkCollection from "@/components/LinkViews/LinkComponents/LinkCollection";
 import Image from "next/image";
-import {
-  atLeastOneFormatAvailable,
-  formatAvailable,
-} from "@linkwarden/lib/formatStats";
+import { formatAvailable } from "@linkwarden/lib/formatStats";
 import Link from "next/link";
 import LinkIcon from "./LinkIcon";
 import toast from "react-hot-toast";
@@ -72,6 +69,8 @@ function LinkMasonry({
 
   const [scriptWarningUrl, setScriptWarningUrl] = useState<string | null>(null);
 
+  const hasThumbnail = show.image && formatAvailable(link, "preview");
+
   return (
     <div
       ref={setNodeRef}
@@ -97,7 +96,7 @@ function LinkMasonry({
           {...listeners}
           {...attributes}
         >
-          {show.image && formatAvailable(link, "preview") && (
+          {hasThumbnail && (
             <div>
               <div className="relative rounded-t-xl overflow-hidden">
                 {formatAvailable(link, "preview") ? (
@@ -133,23 +132,36 @@ function LinkMasonry({
 
           <div className="p-3 flex flex-col gap-2 h-full min-h-14">
             {show.name && (
-              <div className="hyphens-auto w-full text-primary text-sm">
+              <div
+                className={cn(
+                  "hyphens-auto w-full text-primary text-sm",
+                  !hasThumbnail && "pr-10"
+                )}
+              >
                 {unescapeString(link.name)}
-                {show.preserved_formats &&
-                  link.type === "url" &&
-                  atLeastOneFormatAvailable(link) && (
-                    <div className="pl-1 inline-block">
-                      <LinkFormats link={link} />
-                    </div>
-                  )}
+              </div>
+            )}
+
+            {show.preserved_formats && link.type === "url" && (
+              <div className={cn(!hasThumbnail && "pr-10")}>
+                <LinkFormats link={link} />
               </div>
             )}
 
             {show.link && (
-              <LinkTypeBadge
-                link={link}
-                onOpenScriptLink={setScriptWarningUrl}
-              />
+              <div
+                className={cn(
+                  !hasThumbnail &&
+                    (!show.name ||
+                      !(show.preserved_formats && link.type === "url")) &&
+                    "pr-10"
+                )}
+              >
+                <LinkTypeBadge
+                  link={link}
+                  onOpenScriptLink={setScriptWarningUrl}
+                />
+              </div>
             )}
 
             {show.description && link.description && (
@@ -206,7 +218,7 @@ function LinkMasonry({
           setLinkModal={(e) => setLinkModal(e)}
           scriptWarningUrl={scriptWarningUrl}
           setScriptWarningUrl={(url) => setScriptWarningUrl(url)}
-          className="absolute top-3 right-3 group-hover:opacity-100 group-focus-within:opacity-100 opacity-0 duration-100 text-neutral z-20"
+          className="absolute top-3 right-3 bg-base-200/70 rounded-md duration-100 text-neutral z-20"
         />
         {!isPublicRoute && <LinkPin link={link} />}
       </div>

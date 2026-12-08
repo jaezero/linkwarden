@@ -13,7 +13,6 @@ import toast from "react-hot-toast";
 import LinkTypeBadge from "./LinkTypeBadge";
 import useLocalSettingsStore from "@/store/localSettings";
 import LinkPin from "./LinkPin";
-import { atLeastOneFormatAvailable } from "@linkwarden/lib/formatStats";
 import LinkFormats from "./LinkFormats";
 import openLink from "@/lib/client/openLink";
 import { useDraggable } from "@dnd-kit/core";
@@ -103,18 +102,11 @@ function LinkList({
                 <p className="truncate text-primary">
                   {unescapeString(link.name)}
                 </p>
-                {show.preserved_formats &&
-                  link.type === "url" &&
-                  atLeastOneFormatAvailable(link) && (
-                    <div className="pl-1 inline-block text-lg">
-                      <LinkFormats link={link} />
-                    </div>
-                  )}
               </div>
             )}
 
-            <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-neutral">
-              <div className="flex items-center gap-x-3 text-neutral flex-wrap">
+            <div className="mt-1 mr-20 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-neutral">
+              <div className="flex items-center gap-x-3 gap-y-1 text-neutral flex-wrap">
                 {show.link && (
                   <LinkTypeBadge
                     link={link}
@@ -129,6 +121,9 @@ function LinkList({
                   />
                 )}
                 {show.date && <LinkDate link={link} />}
+                {show.preserved_formats && link.type === "url" && (
+                  <LinkFormats link={link} />
+                )}
               </div>
             </div>
           </div>
@@ -141,7 +136,7 @@ function LinkList({
           setLinkModal={(e) => setLinkModal(e)}
           scriptWarningUrl={scriptWarningUrl}
           setScriptWarningUrl={(url) => setScriptWarningUrl(url)}
-          className="absolute top-3 right-3 group-hover:opacity-100 group-focus-within:opacity-100 opacity-0 duration-100 text-neutral z-20"
+          className="absolute top-3 right-3 bg-base-200/70 rounded-md duration-100 text-neutral z-20"
         />
       </div>
       <div className="last:hidden group-last/sortable:hidden rounded-none my-0 mx-1 border-t border-base-300 h-[1px]"></div>

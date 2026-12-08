@@ -200,6 +200,15 @@ export default function ProfileDropdown({
         </DropdownMenuItem>
 
         <Link
+          href="https://github.com/jaezero/linkwarden"
+          target="_blank"
+          rel="noreferrer"
+          className="block px-2 py-1.5 text-xs text-neutral hover:opacity-50 duration-100"
+        >
+          {t("modified_source_code")}
+        </Link>
+
+        <Link
           href="https://github.com/linkwarden/linkwarden/releases"
           target="_blank"
           className="block px-2 py-1.5 text-xs text-neutral hover:opacity-50 duration-100"

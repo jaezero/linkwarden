@@ -8,6 +8,36 @@ export function formatAvailable(
   return Boolean(link && link[format] && link[format] !== "unavailable");
 }
 
+export type PreservedFormat = "monolith" | "image" | "pdf" | "readable";
+export type FormatStatus = "available" | "pending" | "unavailable";
+
+export function getFormatStatus(
+  link: Link | LinkIncludingShortenedCollectionAndTags,
+  format: PreservedFormat
+): FormatStatus {
+  if (!link) {
+    return "unavailable";
+  }
+
+  if (formatAvailable(link, format)) {
+    return "available";
+  }
+
+  const value = link[format];
+  if (value === "unavailable") {
+    return "unavailable";
+  }
+
+  if (
+    !value &&
+    (!link.lastPreserved || (typeof link.id === "number" && link.id < 0))
+  ) {
+    return "pending";
+  }
+
+  return "unavailable";
+}
+
 export const atLeastOneFormatAvailable = (
   link: Link | LinkIncludingShortenedCollectionAndTags
 ) => {

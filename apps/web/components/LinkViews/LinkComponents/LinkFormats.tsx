@@ -1,4 +1,8 @@
-import { formatAvailable } from "@linkwarden/lib/formatStats";
+import {
+  FormatStatus,
+  getFormatStatus,
+  PreservedFormat,
+} from "@linkwarden/lib/formatStats";
 import {
   ArchivedFormat,
   LinkIncludingShortenedCollectionAndTags,
@@ -16,79 +20,93 @@ export default function LinkFormats({
 
   const router = useRouter();
 
-  let isPublic = router.pathname.startsWith("/public") ? true : undefined;
+  const isPublic = router.pathname.startsWith("/public");
+  const prefix = isPublic ? "/public" : "";
+
+  const formats: {
+    key: PreservedFormat;
+    label: string;
+    icon: string;
+    href: string;
+    status: FormatStatus;
+  }[] = [
+    {
+      key: "monolith",
+      label: t("webpage"),
+      icon: "bi-filetype-html",
+      href: `${prefix}/preserved/${link?.id}?format=${ArchivedFormat.monolith}`,
+      status: getFormatStatus(link, "monolith"),
+    },
+    {
+      key: "image",
+      label: t("screenshot"),
+      icon: "bi-file-earmark-image",
+      href: `${prefix}/preserved/${link?.id}?format=${
+        link?.image?.endsWith("png") ? ArchivedFormat.png : ArchivedFormat.jpeg
+      }`,
+      status: getFormatStatus(link, "image"),
+    },
+    {
+      key: "pdf",
+      label: t("pdf"),
+      icon: "bi-file-earmark-pdf",
+      href: `${prefix}/preserved/${link?.id}?format=${ArchivedFormat.pdf}`,
+      status: getFormatStatus(link, "pdf"),
+    },
+    {
+      key: "readable",
+      label: t("readable"),
+      icon: "bi-file-earmark-text",
+      href: `${prefix}/preserved/${link?.id}?format=${ArchivedFormat.readability}`,
+      status: getFormatStatus(link, "readable"),
+    },
+  ];
+
+  const hasPending = formats.some((format) => format.status === "pending");
 
   return (
-    <div className="flex gap-1 text-neutral">
-      {formatAvailable(link, "monolith") && (
-        <Link
-          href={`${isPublic ? "/public" : ""}/preserved/${link?.id}?format=${
-            ArchivedFormat.monolith
-          }`}
-          target="_blank"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          className="hover:opacity-70 duration-100"
-        >
-          <i
-            className="bi-filetype-html text-md leading-none"
-            title={t("webpage")}
-          ></i>
-        </Link>
-      )}
-      {formatAvailable(link, "image") && (
-        <Link
-          href={`${isPublic ? "/public" : ""}/preserved/${link?.id}?format=${
-            link?.image?.endsWith("png")
-              ? ArchivedFormat.png
-              : ArchivedFormat.jpeg
-          }`}
-          target="_blank"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          className="hover:opacity-70 duration-100"
-        >
-          <i
-            className="bi-file-earmark-image text-md leading-none"
-            title={t("image")}
-          ></i>
-        </Link>
-      )}
-      {formatAvailable(link, "pdf") && (
-        <Link
-          href={`${isPublic ? "/public" : ""}/preserved/${link?.id}?format=${
-            ArchivedFormat.pdf
-          }`}
-          target="_blank"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          className="hover:opacity-70 duration-100"
-        >
-          <i
-            className="bi-file-earmark-pdf text-md leading-none"
-            title={t("pdf")}
-          ></i>
-        </Link>
-      )}
-      {formatAvailable(link, "readable") && (
-        <Link
-          href={`${isPublic ? "/public" : ""}/preserved/${link?.id}?format=${
-            ArchivedFormat.readability
-          }`}
-          target="_blank"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-          className="hover:opacity-70 duration-100"
-        >
-          <i
-            className="bi-file-earmark-text text-md leading-none"
-            title={t("readable")}
-          ></i>
-        </Link>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral">
+      {formats.map((format) => {
+        if (format.status === "available") {
+          return (
+            <Link
+              key={format.key}
+              href={format.href}
+              target="_blank"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+              className="inline-flex items-center gap-1 hover:opacity-70 hover:underline duration-100"
+              title={format.label}
+            >
+              <i className={`${format.icon} leading-none`} aria-hidden="true" />
+              <span>{format.label}</span>
+            </Link>
+          );
+        }
+
+        if (format.status === "unavailable") {
+          return (
+            <span
+              key={format.key}
+              className="inline-flex items-center opacity-50"
+            >
+              {format.label}: {t("not_available")}
+            </span>
+          );
+        }
+
+        return null;
+      })}
+
+      {hasPending && (
+        <span className="inline-flex items-center gap-1" role="status">
+          <span
+            className="inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-[1.5px] border-current border-t-transparent"
+            aria-hidden="true"
+          />
+          <span>{t("generating_copies")}</span>
+        </span>
       )}
     </div>
   );
