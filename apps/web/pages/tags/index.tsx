@@ -129,9 +129,13 @@ const Page: NextPageWithLayout = () => {
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label={t("new_tag")}
                   onClick={() => setNewTagModal(true)}
                 >
-                  <i className="bi-plus-lg text-xl text-neutral"></i>
+                  <i
+                    className="bi-plus-lg text-xl text-neutral"
+                    aria-hidden="true"
+                  ></i>
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
@@ -142,23 +146,55 @@ const Page: NextPageWithLayout = () => {
         </div>
 
         <div className="flex gap-3 justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setEditMode(!editMode);
-              setSelectedTags([]);
-            }}
-            className={editMode ? "bg-primary/20 hover:bg-primary/20" : ""}
-          >
-            <i className="bi-pencil-fill text-neutral text-xl" />
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("select")}
+                  aria-pressed={editMode}
+                  onClick={() => {
+                    setEditMode(!editMode);
+                    setSelectedTags([]);
+                  }}
+                  className={
+                    editMode ? "bg-primary/20 hover:bg-primary/20" : ""
+                  }
+                >
+                  <i
+                    className="bi-pencil-fill text-neutral text-xl"
+                    aria-hidden="true"
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{t("select")}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <i className="bi-chevron-expand text-neutral text-xl"></i>
-              </Button>
-            </DropdownMenuTrigger>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("sort_by")}
+                    >
+                      <i
+                        className="bi-chevron-expand text-neutral text-xl"
+                        aria-hidden="true"
+                      ></i>
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{t("sort_by")}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
 
             <DropdownMenuContent sideOffset={4} align="end">
               <DropdownMenuRadioGroup
@@ -203,7 +239,7 @@ const Page: NextPageWithLayout = () => {
       </div>
 
       {tags && editMode && tags.length > 0 && (
-        <div className="w-full flex justify-between items-center min-h-[32px]">
+        <div className="w-full flex flex-wrap justify-between items-center gap-2 min-h-[32px]">
           <div className="flex gap-3 ml-3">
             <input
               type="checkbox"
@@ -224,7 +260,7 @@ const Page: NextPageWithLayout = () => {
               <span>{t("nothing_selected")}</span>
             )}
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -233,10 +269,11 @@ const Page: NextPageWithLayout = () => {
                       setMergeTagsModal(true);
                     }}
                     variant="ghost"
-                    size="icon"
+                    size="sm"
                     disabled={selectedTags.length < 2}
                   >
-                    <i className="bi-intersect" />
+                    <i className="bi-intersect" aria-hidden="true" />
+                    <span>{t("merge_tags")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -253,14 +290,16 @@ const Page: NextPageWithLayout = () => {
                       setBulkDeleteModal(true);
                     }}
                     variant="ghost"
-                    size="icon"
+                    size="sm"
+                    className="text-error"
                     disabled={selectedTags.length === 0}
                   >
-                    <i className="bi-trash text-error" />
+                    <i className="bi-trash" aria-hidden="true" />
+                    <span>{t("delete")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p> {t("delete")}</p>
+                  <p>{t("delete")}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

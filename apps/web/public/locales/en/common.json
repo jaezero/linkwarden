@@ -576,5 +576,10 @@
   "share_usage_analytics": "Share usage analytics",
   "share_usage_analytics_desc": "Helps us see which features get used, like how many links are added each day. The contents of your links, collections, and tags are never included.",
   "generating_copies": "Generating…",
-  "modified_source_code": "Source code (modified version)"
+  "modified_source_code": "Source code (modified version)",
+  "view_card": "Card",
+  "view_masonry": "Masonry",
+  "view_list": "List",
+  "sort_by": "Sort by",
+  "select": "Select"
 }

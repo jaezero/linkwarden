@@ -49,24 +49,53 @@ export default function TagSelection({
   const {
     data: tags = [],
     isLoading,
+    isPending,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
   } = useTags(undefined, {
     sort: TagSort.NameAZ,
     search: searchQuery,
+    enabled: !isArchivalSelection,
   });
   const { t } = useTranslation();
 
   const [tagOptions, setTagOptions] = useState<Option[]>([]);
 
   useEffect(() => {
-    const formatedCollections = tags.map((e: any) => {
-      return { value: e.id, label: e.name };
-    });
+    if (isArchivalSelection || isLoading || isPending) return;
 
-    setTagOptions(formatedCollections);
-  }, [tags]);
+    const formattedTags: Option[] = tags.map((e: any) => ({
+      value: e.id,
+      label: e.name,
+    }));
+
+    if (!searchQuery.trim()) {
+      setTagOptions(formattedTags);
+      return;
+    }
+
+    setTagOptions((prev) => {
+      const seen = new Set<string | number | undefined>();
+      const merged: Option[] = [];
+
+      for (const opt of formattedTags) {
+        if (!seen.has(opt.value)) {
+          seen.add(opt.value);
+          merged.push(opt);
+        }
+      }
+
+      for (const opt of prev) {
+        if (!seen.has(opt.value)) {
+          seen.add(opt.value);
+          merged.push(opt);
+        }
+      }
+
+      return merged;
+    });
+  }, [tags, isLoading, isPending, searchQuery, isArchivalSelection]);
 
   return (
     <CreatableSelect
@@ -83,6 +112,23 @@ export default function TagSelection({
       autoFocus={autoFocus}
       onBlur={onBlur}
       isLoading={!isArchivalSelection && (isLoading || isFetchingNextPage)}
+      allowCreateWhileLoading
+      isValidNewOption={(
+        inputValue: string,
+        selectValue: readonly any[],
+        selectOptions: readonly any[]
+      ) => {
+        const trimmed = inputValue.trim().toLowerCase();
+        if (!trimmed) return false;
+
+        const matchesLabel = (opt: any) =>
+          typeof opt?.label === "string" &&
+          opt.label.trim().toLowerCase() === trimmed;
+
+        return (
+          !selectValue.some(matchesLabel) && !selectOptions.some(matchesLabel)
+        );
+      }}
       components={{
         MenuList,
         LoadingIndicator: () => null,

@@ -9,6 +9,12 @@ import useLocalSettingsStore from "@/store/localSettings";
 import { ViewMode } from "@linkwarden/types/global";
 import { useTranslation } from "next-i18next";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useEffect } from "react";
 
 type Props = {
@@ -56,17 +62,32 @@ export default function ViewDropdown({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          {dashboard || viewMode === ViewMode.Card ? (
-            <i className="bi-grid text-neutral"></i>
-          ) : viewMode === ViewMode.Masonry ? (
-            <i className="bi-columns-gap text-neutral"></i>
-          ) : (
-            <i className="bi-view-stacked text-neutral"></i>
-          )}
-        </Button>
-      </DropdownMenuTrigger>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={t("view")}>
+                {dashboard || viewMode === ViewMode.Card ? (
+                  <i className="bi-grid text-neutral" aria-hidden="true"></i>
+                ) : viewMode === ViewMode.Masonry ? (
+                  <i
+                    className="bi-columns-gap text-neutral"
+                    aria-hidden="true"
+                  ></i>
+                ) : (
+                  <i
+                    className="bi-view-stacked text-neutral"
+                    aria-hidden="true"
+                  ></i>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t("view")}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <DropdownMenuContent sideOffset={4} align="end">
         {!dashboard && (
@@ -74,37 +95,43 @@ export default function ViewDropdown({
             <div className="px-1">
               <p className="text-xs font-bold text-neutral mb-1">{t("view")}</p>
               <div className="flex gap-1 border-border">
-                {[ViewMode.Card, ViewMode.Masonry, ViewMode.List].map(
-                  (mode) => {
-                    const Icon =
-                      mode === ViewMode.Card
-                        ? () => <i className="bi-grid w-4 h-4 text-neutral" />
-                        : mode === ViewMode.Masonry
-                          ? () => (
-                              <i className="bi-columns-gap w-4 h-4 text-neutral" />
-                            )
-                          : () => (
-                              <i className="bi-view-stacked w-4 h-4 text-neutral" />
-                            );
-
-                    return (
-                      <Button
-                        key={mode}
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onChangeViewMode(mode)}
-                        className={
-                          `flex-1 ` +
-                          (viewMode === mode
-                            ? "bg-primary/20 hover:bg-primary/20"
-                            : "hover:bg-neutral/20")
-                        }
-                      >
-                        <Icon />
-                      </Button>
-                    );
-                  }
-                )}
+                {[
+                  {
+                    mode: ViewMode.Card,
+                    icon: "bi-grid",
+                    label: t("view_card"),
+                  },
+                  {
+                    mode: ViewMode.Masonry,
+                    icon: "bi-columns-gap",
+                    label: t("view_masonry"),
+                  },
+                  {
+                    mode: ViewMode.List,
+                    icon: "bi-view-stacked",
+                    label: t("view_list"),
+                  },
+                ].map(({ mode, icon, label }) => (
+                  <Button
+                    key={mode}
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={viewMode === mode}
+                    onClick={() => onChangeViewMode(mode)}
+                    className={
+                      `flex-1 flex-col gap-1 h-auto py-1.5 px-2 text-xs whitespace-normal leading-tight ` +
+                      (viewMode === mode
+                        ? "bg-primary/20 hover:bg-primary/20"
+                        : "hover:bg-neutral/20")
+                    }
+                  >
+                    <i
+                      className={`${icon} text-sm text-neutral`}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </Button>
+                ))}
               </div>
             </div>
 

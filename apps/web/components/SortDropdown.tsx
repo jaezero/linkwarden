@@ -11,6 +11,12 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "./ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 type Props = {
   sortBy: Sort;
@@ -41,11 +47,23 @@ export default function SortDropdown({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <i className="bi-chevron-expand text-neutral text-xl"></i>
-        </Button>
-      </DropdownMenuTrigger>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={t("sort_by")}>
+                <i
+                  className="bi-chevron-expand text-neutral text-xl"
+                  aria-hidden="true"
+                ></i>
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>{t("sort_by")}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <DropdownMenuContent sideOffset={4} align="end">
         <DropdownMenuRadioGroup

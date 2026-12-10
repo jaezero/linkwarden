@@ -543,46 +543,58 @@ export default function ReadableView({ link }: Props) {
                         </div>
                       ) : (
                         <div className="flex items-center gap-3 justify-between select-none">
-                          {["yellow", "red", "blue", "green"].map((color) => (
-                            <button
-                              key={color}
-                              onClick={() =>
-                                handleHighlightSelection(
-                                  selectionInfo?.highlightId,
-                                  color as "yellow" | "red" | "blue" | "green"
-                                )
-                              }
-                              className={`w-5 h-5 rounded-full ${
-                                color === "yellow"
-                                  ? "bg-yellow-300"
-                                  : color === "red"
-                                    ? "bg-red-500"
-                                    : color === "blue"
-                                      ? "bg-blue-500"
-                                      : "bg-green-500"
-                              } hover:opacity-70 duration-100 relative`}
-                              title={`${
-                                color.charAt(0).toUpperCase() + color.slice(1)
-                              } Highlight`}
-                            >
-                              {selectionInfo?.highlightId &&
-                                linkHighlights?.find(
-                                  (h) => h.id === selectionInfo.highlightId
-                                )?.color === color && (
-                                  <i className="bi-check2 text-sm text-black absolute inset-0 flex items-center justify-center" />
-                                )}
-                            </button>
-                          ))}
+                          {["yellow", "red", "blue", "green"].map((color) => {
+                            const colorLabel = `${
+                              color.charAt(0).toUpperCase() + color.slice(1)
+                            } Highlight`;
+                            return (
+                              <button
+                                key={color}
+                                type="button"
+                                onClick={() =>
+                                  handleHighlightSelection(
+                                    selectionInfo?.highlightId,
+                                    color as "yellow" | "red" | "blue" | "green"
+                                  )
+                                }
+                                className={`w-5 h-5 rounded-full ${
+                                  color === "yellow"
+                                    ? "bg-yellow-300"
+                                    : color === "red"
+                                      ? "bg-red-500"
+                                      : color === "blue"
+                                        ? "bg-blue-500"
+                                        : "bg-green-500"
+                                } hover:opacity-70 duration-100 relative`}
+                                title={colorLabel}
+                                aria-label={colorLabel}
+                              >
+                                {selectionInfo?.highlightId &&
+                                  linkHighlights?.find(
+                                    (h) => h.id === selectionInfo.highlightId
+                                  )?.color === color && (
+                                    <i
+                                      className="bi-check2 text-sm text-black absolute inset-0 flex items-center justify-center"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                              </button>
+                            );
+                          })}
 
                           <button
+                            type="button"
                             className="hover:opacity-70 duration-100"
                             onClick={() => setIsCommenting(true)}
+                            title={t("note")}
+                            aria-label={t("note")}
                           >
-                            <i className="bi-chat-text" />
+                            <i className="bi-chat-text" aria-hidden="true" />
                           </button>
 
                           {selectionInfo?.highlightId && (
                             <button
+                              type="button"
                               onClick={() => {
                                 deleteHighlight.mutate(
                                   selectionInfo.highlightId as number
@@ -590,9 +602,10 @@ export default function ReadableView({ link }: Props) {
                                 setSelectionInfo(null);
                               }}
                               className="hover:opacity-70 duration-100"
-                              title="Delete"
+                              title={t("delete")}
+                              aria-label={t("delete")}
                             >
-                              <i className="bi-trash" />
+                              <i className="bi-trash" aria-hidden="true" />
                             </button>
                           )}
                         </div>

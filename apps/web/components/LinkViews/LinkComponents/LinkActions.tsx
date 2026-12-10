@@ -75,24 +75,29 @@ export default function LinkActions({
     <>
       {isPublicRoute ? (
         <Button
+          type="button"
           variant={ghost ? "ghost" : "simple"}
           size="icon"
+          aria-label={t("show_link_details")}
+          title={t("show_link_details")}
           className={clsx(className, "cursor-pointer")}
           onClick={() => setLinkModal(true)}
         >
-          <i title="More" className="bi-info-circle text-xl" />
+          <i className="bi-info-circle text-xl" aria-hidden="true" />
         </Button>
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              asChild
+              type="button"
               variant={ghost ? "ghost" : "simple"}
               size="icon"
+              aria-label={t("more")}
+              title={t("more")}
               className={clsx(className, "cursor-pointer")}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <i title="More" className="bi-three-dots text-xl" />
+              <i className="bi-three-dots text-xl" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
 

@@ -127,19 +127,33 @@ const LinkListOptions = ({
               links.length > 0 &&
               editMode !== undefined &&
               setEditMode && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setEditMode(!editMode);
-                    clearSelected();
-                  }}
-                  className={
-                    editMode ? "bg-primary/20 hover:bg-primary/20" : ""
-                  }
-                >
-                  <i className="bi-pencil-fill text-neutral text-xl" />
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("select")}
+                        aria-pressed={editMode}
+                        onClick={() => {
+                          setEditMode(!editMode);
+                          clearSelected();
+                        }}
+                        className={
+                          editMode ? "bg-primary/20 hover:bg-primary/20" : ""
+                        }
+                      >
+                        <i
+                          className="bi-pencil-fill text-neutral text-xl"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{t("select")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             <SortDropdown
               sortBy={sortBy}
@@ -182,10 +196,11 @@ const LinkListOptions = ({
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={t("refresh_preserved_formats")}
                     onClick={() => setBulkRefreshPreservationsModal(true)}
                     disabled={selectionCount === 0}
                   >
-                    <i className="bi-arrow-clockwise" />
+                    <i className="bi-arrow-clockwise" aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -201,9 +216,10 @@ const LinkListOptions = ({
                     onClick={() => setBulkEditLinksModal(true)}
                     variant="ghost"
                     size="icon"
+                    aria-label={t("edit")}
                     disabled={selectionCount === 0}
                   >
-                    <i className="bi-pencil-square" />
+                    <i className="bi-pencil-square" aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -223,9 +239,10 @@ const LinkListOptions = ({
                     }}
                     variant="ghost"
                     size="icon"
+                    aria-label={t("delete")}
                     disabled={selectionCount === 0}
                   >
-                    <i className="bi-trash text-error" />
+                    <i className="bi-trash text-error" aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
