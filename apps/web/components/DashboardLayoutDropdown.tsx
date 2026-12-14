@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -8,10 +8,7 @@ import { useTranslation } from "next-i18next";
 import { Button } from "@/components/ui/button";
 import TextInput from "./TextInput";
 import { useCollections } from "@linkwarden/router/collections";
-import {
-  DashboardSection,
-  DashboardSectionType,
-} from "@linkwarden/prisma/client";
+import { DashboardSectionType } from "@linkwarden/prisma/client";
 import { useUser } from "@linkwarden/router/user";
 import { useUpdateDashboardLayout } from "@linkwarden/router/dashboardData";
 import {
@@ -30,14 +27,19 @@ import {
 } from "@dnd-kit/core";
 import { restrictToParentElement } from "@dnd-kit/modifiers";
 import { cn } from "@linkwarden/lib/utils";
+import {
+  applyDisplayOrder,
+  DashboardLayoutSection,
+  getDashboardSectionKey,
+  reorderDashboardSections,
+  sortSectionsForInitialDisplay,
+  toDashboardLayoutPayload,
+  toggleDashboardSection,
+} from "@linkwarden/lib/dashboardLayout";
 import toast from "react-hot-toast";
 
-interface DashboardSectionOption {
-  type: DashboardSectionType;
+interface DashboardSectionOption extends DashboardLayoutSection {
   name: string;
-  collectionId?: number;
-  enabled: boolean;
-  order?: number;
 }
 
 export default function DashboardLayoutDropdown() {
@@ -46,6 +48,20 @@ export default function DashboardLayoutDropdown() {
   const { data: collections = [] } = useCollections();
   const updateDashboardLayout = useUpdateDashboardLayout();
   const [searchTerm, setSearchTerm] = useState("");
+  const [displayOrderKeys, setDisplayOrderKeys] = useState<string[] | null>(
+    null
+  );
+  const isDraggingRef = useRef(false);
+  const dragResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (dragResetTimerRef.current !== null) {
+        clearTimeout(dragResetTimerRef.current);
+      }
+    };
+  }, []);
+
   const mouseSensor = useSensor(MouseSensor, {
     // Require the mouse to move by 10 pixels before activating
     activationConstraint: {
@@ -61,77 +77,50 @@ export default function DashboardLayoutDropdown() {
   });
   const sensors = useSensors(mouseSensor, touchSensor);
 
-  const [dashboardSections, setDashboardSections] = useState<
-    DashboardSection[]
-  >(user?.dashboardSections || []);
-
-  useEffect(() => {
-    setDashboardSections(user?.dashboardSections || []);
-  }, [user?.dashboardSections]);
-
-  const getSectionOrder = (
-    type: DashboardSectionType,
-    collectionId?: number
-  ): number | undefined => {
-    const section = dashboardSections.find(
-      (section) =>
-        section.type === type &&
-        (type === DashboardSectionType.COLLECTION
-          ? section.collectionId === collectionId
-          : true)
-    );
-    return section?.order;
-  };
-
-  const isSectionEnabled = (
-    type: DashboardSectionType,
-    collectionId?: number
-  ): boolean => {
-    return dashboardSections.some(
-      (section) =>
-        section.type === type &&
-        (type === DashboardSectionType.COLLECTION
-          ? section.collectionId === collectionId
-          : true)
-    );
-  };
-
-  const defaultSections: DashboardSectionOption[] = useMemo(
-    () => [
-      {
-        type: DashboardSectionType.STATS,
-        name: t("dashboard_stats"),
-        enabled: isSectionEnabled(DashboardSectionType.STATS),
-        order: getSectionOrder(DashboardSectionType.STATS),
-      },
-      {
-        type: DashboardSectionType.RECENT_LINKS,
-        name: t("recent_links"),
-        enabled: isSectionEnabled(DashboardSectionType.RECENT_LINKS),
-        order: getSectionOrder(DashboardSectionType.RECENT_LINKS),
-      },
-      {
-        type: DashboardSectionType.PINNED_LINKS,
-        name: t("pinned_links"),
-        enabled: isSectionEnabled(DashboardSectionType.PINNED_LINKS),
-        order: getSectionOrder(DashboardSectionType.PINNED_LINKS),
-      },
-    ],
-    [dashboardSections]
+  const dashboardSections = useMemo(
+    () => user?.dashboardSections ?? [],
+    [user?.dashboardSections]
   );
 
-  const collectionSections = useMemo(
+  const defaultSections: DashboardSectionOption[] = useMemo(() => {
+    const buildDefault = (
+      type: DashboardSectionType,
+      name: string
+    ): DashboardSectionOption => {
+      const existing = dashboardSections.find(
+        (section) => section.type === type
+      );
+      return {
+        type,
+        name,
+        enabled: Boolean(existing),
+        order: existing?.order,
+      };
+    };
+
+    return [
+      buildDefault(DashboardSectionType.STATS, t("dashboard_stats")),
+      buildDefault(DashboardSectionType.RECENT_LINKS, t("recent_links")),
+      buildDefault(DashboardSectionType.PINNED_LINKS, t("pinned_links")),
+    ];
+  }, [dashboardSections, t]);
+
+  const collectionSections: DashboardSectionOption[] = useMemo(
     () =>
-      collections.map((collection) => ({
-        type: DashboardSectionType.COLLECTION,
-        name: collection.name,
-        collectionId: collection.id,
-        enabled: isSectionEnabled(
-          DashboardSectionType.COLLECTION,
-          collection.id
-        ),
-        order: getSectionOrder(DashboardSectionType.COLLECTION, collection.id),
-      })),
+      collections.map((collection) => {
+        const existing = dashboardSections.find(
+          (section) =>
+            section.type === DashboardSectionType.COLLECTION &&
+            section.collectionId === collection.id
+        );
+        return {
+          type: DashboardSectionType.COLLECTION,
+          name: collection.name,
+          collectionId: collection.id,
+          enabled: Boolean(existing),
+          order: existing?.order,
+        };
+      }),
     [collections, dashboardSections]
   );
 
@@ -140,54 +129,56 @@ export default function DashboardLayoutDropdown() {
     [collectionSections, defaultSections]
   );
 
-  const filteredSections = useMemo(() => {
-    let sections = allSections;
+  const orderedSections = useMemo(
+    () => applyDisplayOrder(allSections, displayOrderKeys),
+    [allSections, displayOrderKeys]
+  );
 
-    if (searchTerm.trim()) {
-      sections = sections.filter((section) =>
-        section.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+  const filteredSections = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) {
+      return orderedSections;
     }
 
-    const enabledSections = sections
-      .filter((section) => section.enabled)
-      .sort((a, b) => {
-        if (a.order !== undefined && b.order !== undefined) {
-          return a.order - b.order;
-        }
-        if (a.order !== undefined) return -1;
-        if (b.order !== undefined) return 1;
-        return 0;
-      });
+    return orderedSections.filter((section) =>
+      section.name.toLowerCase().includes(query)
+    );
+  }, [orderedSections, searchTerm]);
 
-    const disabledSections = sections.filter((section) => !section.enabled);
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      setDisplayOrderKeys(
+        sortSectionsForInitialDisplay(allSections).map(getDashboardSectionKey)
+      );
+    } else {
+      setDisplayOrderKeys(null);
+    }
+  };
 
-    return [...enabledSections, ...disabledSections];
-  }, [allSections, searchTerm]);
+  const handleDragStart = () => {
+    if (dragResetTimerRef.current !== null) {
+      clearTimeout(dragResetTimerRef.current);
+      dragResetTimerRef.current = null;
+    }
+    isDraggingRef.current = true;
+  };
 
-  const getSectionId = (section: DashboardSectionOption) =>
-    `${section.type}-${section.collectionId ?? "default"}`;
+  const scheduleDragReset = () => {
+    if (dragResetTimerRef.current !== null) {
+      clearTimeout(dragResetTimerRef.current);
+    }
+    dragResetTimerRef.current = setTimeout(() => {
+      isDraggingRef.current = false;
+      dragResetTimerRef.current = null;
+    }, 0);
+  };
 
   const handleCheckboxChange = (section: DashboardSectionOption) => {
-    const enabledSections = allSections.filter((s) => s.enabled);
-    const highestOrder =
-      enabledSections.length > 0
-        ? Math.max(...enabledSections.map((s) => s.order ?? 0))
-        : -1;
+    const updatedSections = toggleDashboardSection(orderedSections, section);
+    const payload = toDashboardLayoutPayload(updatedSections);
 
-    const updatedSections = allSections.map((s) => {
-      if (s.type === section.type && s.collectionId === section.collectionId) {
-        return {
-          ...s,
-          enabled: !s.enabled,
-          order: !s.enabled ? highestOrder + 1 : undefined,
-        };
-      }
-      return s;
-    });
-
-    updateDashboardLayout.mutateAsync(updatedSections, {
-      onSettled: (data, error) => {
+    updateDashboardLayout.mutateAsync(payload, {
+      onSettled: (_data, error) => {
         if (error) {
           toast.error(error.message);
         }
@@ -198,35 +189,32 @@ export default function DashboardLayoutDropdown() {
   const handleReorder = (sourceId: string, destId: string) => {
     if (sourceId === destId) return;
 
-    // Get only enabled sections for reordering
-    const enabledSections = filteredSections.filter((s) => s.enabled);
-
-    const sourceIndex = enabledSections.findIndex(
-      (s) => getSectionId(s) === sourceId
+    const visibleKeys = filteredSections.map(getDashboardSectionKey);
+    const reorderedSections = reorderDashboardSections(
+      orderedSections,
+      sourceId,
+      destId,
+      visibleKeys
     );
-    const destIndex = enabledSections.findIndex(
-      (s) => getSectionId(s) === destId
+
+    const currentOrderKeys = orderedSections.map(getDashboardSectionKey);
+    const nextOrderKeys = reorderedSections.map(getDashboardSectionKey);
+    const orderChanged = nextOrderKeys.some(
+      (key, index) => key !== currentOrderKeys[index]
     );
-    if (sourceIndex < 0 || destIndex < 0) return;
+    if (!orderChanged) return;
 
-    // Reorder only the enabled sections
-    const reorderedEnabled = [...enabledSections];
-    const [moved] = reorderedEnabled.splice(sourceIndex, 1);
-    reorderedEnabled.splice(destIndex, 0, moved);
+    const previousOrderKeys = displayOrderKeys;
+    setDisplayOrderKeys(nextOrderKeys);
 
-    // Assign new order values based on the reordered enabled sections
-    const reorderedWithNewOrders = reorderedEnabled.map((section, idx) => ({
-      ...section,
-      order: idx,
-    }));
+    const payload = toDashboardLayoutPayload(reorderedSections);
 
-    // Get disabled sections and combine with reordered enabled sections
-    const disabledSections = filteredSections.filter((s) => !s.enabled);
-    const updated = [...reorderedWithNewOrders, ...disabledSections];
-
-    updateDashboardLayout.mutateAsync(updated, {
-      onSettled: (data, error) => {
+    updateDashboardLayout.mutateAsync(payload, {
+      onSettled: (_data, error) => {
         if (error) {
+          setDisplayOrderKeys((current) =>
+            current === nextOrderKeys ? previousOrderKeys : current
+          );
           toast.error(error.message);
         }
       },
@@ -234,20 +222,22 @@ export default function DashboardLayoutDropdown() {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    scheduleDragReset();
+
     const { active, over } = event;
     if (!over || active.id === over.id) {
       return;
     }
 
-    const sourceId = active.id as string;
-    const destId = over.id as string;
+    const sourceId = String(active.id);
+    const destId = String(over.id);
 
     // Only allow reordering enabled sections
     const sourceSection = filteredSections.find(
-      (s) => getSectionId(s) === sourceId
+      (s) => getDashboardSectionKey(s) === sourceId
     );
     const destSection = filteredSections.find(
-      (s) => getSectionId(s) === destId
+      (s) => getDashboardSectionKey(s) === destId
     );
     if (sourceSection?.enabled && destSection?.enabled) {
       handleReorder(sourceId, destId);
@@ -255,12 +245,16 @@ export default function DashboardLayoutDropdown() {
   };
 
   // Only include enabled sections in the sortable context
-  const sortableItems = filteredSections
-    .filter((section) => section.enabled)
-    .map(getSectionId);
+  const sortableItems = useMemo(
+    () =>
+      filteredSections
+        .filter((section) => section.enabled)
+        .map(getDashboardSectionKey),
+    [filteredSections]
+  );
 
   return (
-    <DropdownMenu modal>
+    <DropdownMenu modal onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="h-8">
           <i className="bi-pencil text-neutral" />
@@ -287,7 +281,9 @@ export default function DashboardLayoutDropdown() {
           </div>
           <DndContext
             modifiers={[restrictToParentElement]}
+            onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
+            onDragCancel={scheduleDragReset}
             sensors={sensors}
           >
             <SortableContext
@@ -304,9 +300,10 @@ export default function DashboardLayoutDropdown() {
 
                   return (
                     <DraggableListItem
-                      key={getSectionId(section)}
+                      key={getDashboardSectionKey(section)}
                       section={{ ...section, color }}
                       onCheckboxChange={handleCheckboxChange}
+                      shouldSuppressClick={() => isDraggingRef.current}
                     />
                   );
                 })}
@@ -328,13 +325,16 @@ export default function DashboardLayoutDropdown() {
 interface DraggableListItemProps {
   section: DashboardSectionOption & { color?: string };
   onCheckboxChange: (section: DashboardSectionOption) => void;
+  shouldSuppressClick: () => boolean;
 }
 
 function DraggableListItem({
   section,
   onCheckboxChange,
+  shouldSuppressClick,
 }: DraggableListItemProps) {
-  const sectionId = `${section.type}-${section.collectionId ?? "default"}`;
+  const sectionId = getDashboardSectionKey(section);
+  const inputId = `section-${sectionId}`;
 
   const {
     attributes,
@@ -357,31 +357,41 @@ function DraggableListItem({
     <li
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
+      {...(section.enabled ? attributes : {})}
+      {...(section.enabled && listeners ? listeners : {})}
       className={cn(
-        "select-none py-1 px-1 flex items-center justify-between",
-        section.enabled
-          ? "cursor-grab active:cursor-grabbing"
-          : "cursor-default",
-        isDragging && "opacity-50"
+        "select-none px-1 flex items-center justify-between gap-2 rounded-sm hover:bg-neutral-content/40",
+        isDragging ? "opacity-50 cursor-grabbing" : "cursor-pointer"
       )}
     >
-      <div className="flex items-center gap-2">
+      <label
+        htmlFor={inputId}
+        onClickCapture={(e) => {
+          if (shouldSuppressClick()) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+        className={cn(
+          "flex flex-1 min-w-0 items-center gap-2 py-1 cursor-pointer",
+          isDragging && "cursor-grabbing"
+        )}
+      >
         <input
-          id={`section-${section.type}-${section.collectionId ?? "default"}`}
-          className="checkbox checkbox-primary"
+          id={inputId}
+          className="checkbox checkbox-primary cursor-pointer"
           type="checkbox"
           checked={section.enabled}
-          onChange={() => onCheckboxChange(section)}
+          onChange={() => {
+            if (shouldSuppressClick()) return;
+            onCheckboxChange(section);
+          }}
         />
-        <label
-          htmlFor={`section-${section.type}-${
-            section.collectionId ?? "default"
-          }`}
-          className={`text-sm pointer-events-none ${
-            section.enabled ? "opacity-100" : "opacity-50"
-          }`}
+        <span
+          className={cn(
+            "text-sm",
+            section.enabled ? "opacity-100" : "opacity-70"
+          )}
         >
           <i
             className={`bi-${
@@ -398,13 +408,16 @@ function DraggableListItem({
             }
           />
           {section.name}
-        </label>
-      </div>
+        </span>
+      </label>
 
       <i
-        className={`bi-grip-vertical text-neutral ${
-          section.enabled ? "opacity-100" : "opacity-50"
-        }`}
+        className={cn(
+          "bi-grip-vertical text-neutral shrink-0",
+          section.enabled
+            ? "opacity-100 cursor-grab active:cursor-grabbing"
+            : "opacity-40"
+        )}
       />
     </li>
   );
