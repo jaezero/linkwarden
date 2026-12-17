@@ -581,5 +581,9 @@
   "view_masonry": "Masonry",
   "view_list": "List",
   "sort_by": "Sort by",
-  "select": "Select"
+  "select": "Select",
+  "pdf_not_showing": "PDF not showing?",
+  "pdf_viewer_unavailable": "This browser can't display PDFs here. Open the file in a new tab or download it.",
+  "open_in_new_tab": "Open in new tab",
+  "download_pdf": "Download PDF"
 }

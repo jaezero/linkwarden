@@ -29,11 +29,16 @@ export const PreservationContent: React.FC<Props> = ({ link, format }) => {
   } = useConfig();
 
   const [pdfLoaded, setPdfLoaded] = useState(false);
+  const [pdfViewerAvailable, setPdfViewerAvailable] = useState(true);
   const [monolithLoaded, setMonolithLoaded] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [monolithUrl, setMonolithUrl] = useState<string | null>(null);
   const [monolithError, setMonolithError] = useState<string | null>(null);
   const prevFormatRef = useRef<ArchivedFormat | undefined>(undefined);
+
+  useEffect(() => {
+    setPdfViewerAvailable(navigator.pdfViewerEnabled !== false);
+  }, []);
 
   const [currentFormat, setCurrentFormat] = useState<ArchivedFormat>(
     format ?? ArchivedFormat.readability
@@ -195,22 +200,62 @@ export const PreservationContent: React.FC<Props> = ({ link, format }) => {
           </>
         );
 
-      case ArchivedFormat.pdf:
+      case ArchivedFormat.pdf: {
+        const pdfUrl = `/api/v1/archives/${link.id}?format=${ArchivedFormat.pdf}&_=${link.updatedAt}`;
+        const pdfLinks = (
+          <>
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:opacity-70"
+            >
+              {t("open_in_new_tab")}
+            </a>
+            <a
+              href={pdfUrl}
+              download="PDF.pdf"
+              className="underline hover:opacity-70"
+            >
+              {t("download_pdf")}
+            </a>
+          </>
+        );
+
+        // The iframe fires onLoad even when the browser cannot draw the PDF,
+        // so a blank viewer cannot be detected; the links stay visible instead.
+        if (!pdfViewerAvailable) {
+          return (
+            <div className="w-full h-[calc(100vh-3.1rem)] flex flex-col items-center justify-center gap-3 p-10">
+              <p className="text-center text-lg">
+                {t("pdf_viewer_unavailable")}
+              </p>
+              <div className="flex gap-4">{pdfLinks}</div>
+            </div>
+          );
+        }
+
         return (
           <>
+            <div className="h-8 px-3 flex items-center justify-center gap-3 text-xs text-neutral">
+              <span>{t("pdf_not_showing")}</span>
+              {pdfLinks}
+            </div>
             {!pdfLoaded && (
-              <PreservationSkeleton className="max-w-screen-lg h-[calc(100vh-3.1rem)]" />
+              <PreservationSkeleton className="max-w-screen-lg h-[calc(100vh-5.1rem)]" />
             )}
             <iframe
-              src={`/api/v1/archives/${link.id}?format=${ArchivedFormat.pdf}&_=${link.updatedAt}`}
+              title={t("pdf")}
+              src={pdfUrl}
               className={clsx(
-                "w-full border-none h-[calc(100vh-3.1rem)]",
+                "w-full border-none h-[calc(100vh-5.1rem)]",
                 pdfLoaded ? "block" : "hidden"
               )}
               onLoad={() => setPdfLoaded(true)}
             />
           </>
         );
+      }
 
       case ArchivedFormat.png:
       case ArchivedFormat.jpeg:

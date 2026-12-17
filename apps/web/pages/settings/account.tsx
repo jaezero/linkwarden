@@ -6,7 +6,6 @@ import TextInput from "@/components/TextInput";
 import { resizeImage } from "@/lib/client/resizeImage";
 import ProfilePhoto from "@/components/ProfilePhoto";
 import React from "react";
-import Link from "next/link";
 import EmailChangeVerificationModal from "@/components/ModalContent/EmailChangeVerificationModal";
 import DeleteOwnAccountModal from "@/components/ModalContent/DeleteOwnAccountModal";
 import { Button } from "@/components/ui/button";
@@ -316,12 +315,12 @@ const Page: NextPageWithLayout = () => {
 
             <div>
               <p className="mb-2">{t("download_data")}</p>
-              <Link className="w-fit" href="/api/v1/migration">
+              <a className="w-fit" href="/api/v1/migration" download>
                 <div className="select-none relative duration-200 rounded-lg text-sm text-center w-fit flex justify-center items-center gap-2 disabled:pointer-events-none disabled:opacity-50 bg-neutral-content text-base-content hover:bg-neutral-content/80 border border-neutral/30 h-10 px-4 py-2">
                   <i className="bi-cloud-download text-xl duration-100"></i>
                   <p>{t("export_data")}</p>
                 </div>
-              </Link>
+              </a>
             </div>
           </div>
         </div>
